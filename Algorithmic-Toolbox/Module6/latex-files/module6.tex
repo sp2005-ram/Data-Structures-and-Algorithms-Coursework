@@ -1,0 +1,210 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+
+\title{Algorithms}
+\author{Srihari Prasad}
+\date{September 2025}
+
+\begin{document}
+
+\maketitle
+
+\section{Unbounded Knapsack}
+
+\subsection{Problem Statement:}  
+
+You are given $n$ items, where the $i^{\text{th}}$ item has:  
+\[
+\text{weight } w_i \quad \text{and} \quad \text{value } v_i
+\]  
+
+You also have a knapsack with maximum capacity $W$.  
+
+The task is to determine the maximum total value of items that can be placed in the knapsack without exceeding the weight limit.  
+An item can be used any number of times for this problem. 
+
+\[
+\begin{aligned}
+\text{Maximize:} & \quad \sum_{i=1}^{n} v_i \cdot x_i \\
+\text{Subject to:} & \quad \sum_{i=1}^{n} w_i \cdot x_i \leq W, \\
+& \quad x_i \in \mathbb{Z}_{\geq 0} \quad \forall i \in \{1,2,\dots,n\}
+\end{aligned}
+\]
+
+\subsection{The Main Idea}
+
+This problem can be solved using \textbf{Dynamic Programming (DP)}.  
+The key idea in DP is to exploit the presence of overlapping subproblems.  
+
+For the unbounded knapsack, the most optimal value for a given capacity $w$ can be expressed in terms of smaller capacities. Specifically, the optimal value at weight $w$ is the maximum of
+\[
+\text{value}(w_i) + \text{optimal}(w - w_i),
+\]
+taken over all items $w_i$ such that $w_i \leq w$.
+
+To compute this efficiently, we construct an array \texttt{dp} where \texttt{dp[$j$]} stores the maximum value achievable for weight $j$, for all $0 \leq j \leq W$.  
+By filling this array iteratively, we obtain the maximum value for capacity $W$.
+
+\begin{algorithm}
+\caption{Unbounded Knapsack}
+\begin{algorithmic}[1] % the [1] gives line numbers
+\Procedure{FindMaxValue}{$W$} \Comment{$W$ is the maximum weight}
+	\State $value(0) \gets 0$
+	\For{$w \text{ from }1$ to $W$}
+	\State $value(i) \gets 0$
+	\For{$i \text{ from } 1$ to $n$}
+		\If{$w_i <= w$}
+			\State $val \gets \text{val}(w - w_{i}) + v_{i}$
+			\If {$val > value(i)$}
+				\State $value(i) \gets val$
+			\EndIf
+		\EndIf
+	\EndFor
+    \EndFor
+	\State \Return $value(W)$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\section{Knapsack 0/1 without repetitions}
+\subsection{Problem Statement}
+
+You are given $n$ items, where the $i^{\text{th}}$ item has:
+\[
+\text{weight } w_i \quad \text{and} \quad \text{value } v_i
+\] 
+
+You also have a knapsack with maximum capacity $W$.
+
+The task is to determine the maximum total value of items that can be placed in the knapsack without exceeding the weight limit.
+Each item can be used atmost \textbf{once}.
+
+\subsection{The Main Idea}
+The previous algorithm fails in this case since we are not allowed to use an item more than once. 
+We modify our approach as follows:
+
+For $0 \leq w \leq W$ and $0 \leq i \leq n$, let $\text{value}(w, i)$ denote the maximum value achievable 
+using a knapsack of capacity $w$ and the first $i$ items.
+
+The $i^{\text{th}}$ item can either be \emph{included} or \emph{excluded}. Thus:
+
+\[
+\text{\textit{value}}(w, i) =
+\begin{cases} 
+	\text{\textit{value}}(w, i-1), & \text{if } w_i > w \\
+	\max\big(\text{\textit{value}}(w, i-1), \, v_i + \text{\textit{value}}(w-w_i, i-1)\big), & \text{otherwise}
+\end{cases}
+\]
+
+That is, in a set of $i$ items:
+- If we \textbf{exclude} the $i^{\text{th}}$ item, we solve the subproblem $\text{\textit{value}}(w, i-1)$.
+- If we \textbf{include} the $i^{\text{th}}$ item, we add its value $v_i$ and solve $\text{\textit{value}}(w-w_i, i-1)$.
+
+\begin{algorithm}
+\caption{Knapsack 0/1}
+\begin{algorithmic}[1] % the [1] gives line numbers
+\Procedure{FindMaxValue}{$W$} \Comment{$W$ is the maximum weight}
+	\State $value(0,j) \gets 0$
+	\State $value(w,0) \gets 0$ \Comment{A knapsack of zero weight would have zero value and a knapsack with zero items has value zero}
+        \For{$i \text{ from }1$ to $n$}
+        \For{$w \text{ from } 1$ to $W$}
+		\State $value(w,i) \gets value(w,i-1)$
+                \If{$w_i <= w$}
+			\State $val \gets \text{val}(w - w_{i}, i-1) + v_{i}$
+                        \If {$val > value(w,i)$}
+                                \State $value(w,i) \gets val$
+                        \EndIf
+                \EndIf
+        \EndFor
+    \EndFor
+        \State \Return $value(W,n)$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\section{Subset Sum}
+\subsection{Problem Statement}
+Given an array and a target sum - return \texttt{true} if there exists a subset of the array the sum of whose elements equals the target sum. 
+
+\subsection{The Main Idea}
+This problem can be solved using Dynamic Programming. To accomplish the task, we need to identify the subproblem related to each element. At any point, we need to keep track of two things: the number of elements considered and the target sum. We define a boolean DP state : \\
+\texttt{dp[i][s] = 1 if we can make sum s using the first i items} \\
+For each element we have two options - take or drop. If we drop the element, then : \\
+\texttt{dp[i][s] = dp[i-1][s]} \\
+And if we drop the element : \\
+\texttt{dp[i][s] = dp[i-1][s-arr[i]] if s > arr[i]} \\
+We have the following base cases : \texttt{dp[i][0] = true \text{ and } dp[0][s] = false}
+\begin{algorithm}
+\caption{Subset Sum}
+\begin{algorithmic}[1]
+\Procedure{IsSubsetSumPossible}{$arr, n, target$}
+    \State $dp(0, sum) \gets 0$ \Comment{No elements $\Rightarrow$ no positive sum}
+    \State $dp(i, 0) \gets 1$ \Comment{Sum $0$ is always possible}
+    \For{$i \gets 1$ to $n$}
+        \For{$sum \gets 1$ to $target$}
+            \State $dp(i, sum) \gets dp(i-1, sum)$
+            \If{$arr[i-1] \leq sum$}
+                \State $dp(i, sum) \gets dp(i, sum) \lor dp(i-1, sum - arr[i-1])$
+            \EndIf
+        \EndFor
+    \EndFor
+    \State \Return $dp(n, target)$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+The next problem is an extension of this problem
+
+\section{Splitting the Pirate Loot}
+\subsection{Problem Statement}
+Partition a set of integers into three subsets with equal sums.
+
+\subsection{The Main Idea}
+%% \section*{Partition into Three Subsets}
+
+This problem is an extension of the Subset Sum problem and can be solved with
+slight modifications. Before we start, we first compute the total sum of all elements.
+If this sum is not divisible by 3, then it is immediately impossible to partition
+the array into three subsets of equal sum.
+
+We can think of each number as an object that must be placed into one of three
+``boxes.'' The constraint is that the sum of values in each of the three boxes must
+be equal. Hence, for every element, there are exactly three mutually exclusive choices:
+\begin{itemize}
+    \item Place it into Subset 1,
+    \item Place it into Subset 2,
+    \item Place it into Subset 3.
+\end{itemize}
+
+If an element is not placed into Subset 1 or Subset 2, then it must go into Subset 3.
+
+To formalize this, we define a three-dimensional boolean DP table:
+\[
+dp[i][s_1][s_2]
+\]
+where
+\begin{itemize}
+    \item $i$ represents the index of the element considered (from $1$ to $n$),
+    \item $s_1$ is the current sum of elements placed into Subset 1,
+    \item $s_2$ is the current sum of elements placed into Subset 2.
+\end{itemize}
+
+The value $dp[i][s_1][s_2]$ is \texttt{true} if it is possible to obtain sums $s_1$
+and $s_2$ for Subset 1 and Subset 2, respectively, using the first $i$ elements by
+distributing each element into exactly one of the three subsets.
+
+Finally, since the total sum is divisible by $3$, the target sum for each subset is
+$\tfrac{\text{total sum}}{3}$. Thus, the problem reduces to checking the value:
+\[
+dp[n][\tfrac{\text{total sum}}{3}][\tfrac{\text{total sum}}{3}]
+\]
+If this value is \texttt{true}, then the array can indeed be partitioned into three subsets
+with equal sums.
+
+\end{document}
+
